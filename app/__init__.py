@@ -1,0 +1,1 @@
+"""LyricPulse AI web application."""

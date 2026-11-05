@@ -1,0 +1,211 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Classificação experimental de gêneros musicais brasileiros a partir de letras.">
+  <title>LyricPulse AI</title>
+  <link rel="stylesheet" href="/assets/styles.css">
+  <script src="/assets/app.js" defer></script>
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="brand-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24"><path d="M12 3C6.48 3 2 7.48 2 13s4.48 10 10 10 10-4.48 10-10S17.52 3 12 3zm-1 14v-4H7l5-8v4h4l-5 8z"/></svg>
+        </div>
+        <div>
+          <div class="brand-name">LyricPulse</div>
+          <div class="brand-tag">AI · MIR · PLN</div>
+        </div>
+      </div>
+
+      <nav class="navigation" aria-label="Navegação principal">
+        <p class="nav-heading">Principal</p>
+        <button class="nav-item active" type="button" data-page="classify">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 21c0 .55.45 1 1 1h4c.55 0 1-.45 1-1v-1H9v1zm3-19C8.14 2 5 5.14 5 9c0 2.38 1.19 4.47 3 5.74V17c0 .55.45 1 1 1h6c.55 0 1-.45 1-1v-2.26c1.81-1.27 3-3.36 3-5.74 0-3.86-3.14-7-7-7z"/></svg>
+          Classificar
+        </button>
+        <button class="nav-item" type="button" data-page="model">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 13h8V3H3v10zm0 8h8v-6H3v6zm10 0h8V11h-8v10zm0-18v6h8V3h-8z"/></svg>
+          Sobre o modelo
+        </button>
+        <div class="nav-item disabled" aria-disabled="true">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17 12h-5v5h5v-5zM16 1v2H8V1H6v2H5C3.9 3 3 3.9 3 5v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2h-1V1h-2zm3 18H5V8h14v11z"/></svg>
+          Similaridade
+          <span class="soon">em breve</span>
+        </div>
+
+        <p class="nav-heading integration-heading">Integração</p>
+        <button class="nav-item" type="button" data-page="api">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9.4 16.6 4.8 12l4.6-4.6L8 6l-6 6 6 6 1.4-1.4zm5.2 0 4.6-4.6-4.6-4.6L16 6l6 6-6 6-1.4-1.4z"/></svg>
+          API &amp; Docs
+        </button>
+      </nav>
+
+      <div class="sidebar-footer">
+        <div id="service-badge" class="service-badge checking">
+          <span class="service-dot"></span>
+          <span id="service-label">Verificando API…</span>
+        </div>
+        <p>As letras são processadas em memória e descartadas.</p>
+      </div>
+    </aside>
+
+    <main class="main-area">
+      <header class="topbar">
+        <button id="menu-button" class="menu-button" type="button" aria-label="Abrir navegação" aria-expanded="false">☰</button>
+        <div class="topbar-copy">
+          <h1 id="page-title">Classificar letra</h1>
+          <p id="page-subtitle">Envie uma letra e obtenha o gênero previsto</p>
+        </div>
+        <a class="button button-outline docs-link" href="/docs" target="_blank" rel="noreferrer">Abrir OpenAPI ↗</a>
+      </header>
+
+      <div class="content">
+        <section id="page-classify" class="page active" aria-labelledby="page-title">
+          <div class="classification-grid">
+            <article class="card input-card">
+              <div class="card-heading">
+                <div>
+                  <p class="eyebrow">Entrada</p>
+                  <h2>Letra da música</h2>
+                </div>
+                <span id="character-count" class="character-count">0 / 50.000</span>
+              </div>
+              <p class="card-description">Cole somente o texto da letra. Artista e título não são usados pelo classificador.</p>
+
+              <form id="classification-form" novalidate>
+                <div class="model-selector">
+                  <label for="model-select">Modelo para esta classificação</label>
+                  <select id="model-select" name="model_id" disabled>
+                    <option>Carregando modelos...</option>
+                  </select>
+                  <small id="model-select-description">O modelo recomendado será selecionado por padrão.</small>
+                </div>
+                <label class="sr-only" for="lyrics-input">Texto da letra</label>
+                <textarea id="lyrics-input" maxlength="50000" placeholder="Cole aqui a letra para classificação…" autocomplete="off" spellcheck="true"></textarea>
+                <div id="form-message" class="form-message" role="alert" aria-live="polite"></div>
+                <div class="form-actions">
+                  <button id="classify-button" class="button button-primary" type="submit">Classificar <span aria-hidden="true">→</span></button>
+                  <button id="clear-button" class="button button-outline" type="button">Limpar</button>
+                </div>
+              </form>
+
+              <div class="privacy-note">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1 3 5v6c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V5l-9-4zm0 10h7c-.53 4.12-3.28 7.79-7 9V11H5V6.3l7-3.11V11z"/></svg>
+                <span>O texto não é salvo e desaparece do campo assim que a consulta é enviada.</span>
+              </div>
+            </article>
+
+            <article id="result-card" class="card result-card">
+              <div id="result-empty" class="empty-state">
+                <div class="empty-icon" aria-hidden="true">♫</div>
+                <h2>Resultado da classificação</h2>
+                <p>Os escores por gênero aparecerão aqui depois do envio.</p>
+              </div>
+
+              <div id="result-loading" class="loading-state hidden" aria-live="polite">
+                <span class="spinner"></span>
+                <h2>Analisando o vocabulário…</h2>
+                <p>Consultando os cinco membros do ensemble.</p>
+              </div>
+
+              <div id="result-content" class="hidden">
+                <p class="eyebrow">Resultado da classificação</p>
+                <div class="result-summary">
+                  <span id="predicted-genre" class="genre-tag"></span>
+                  <div>
+                    <strong id="top-score" class="top-score"></strong>
+                    <span>maior escore estimado</span>
+                  </div>
+                </div>
+
+                <div class="score-section">
+                  <div class="section-heading">
+                    <h3>Distribuição dos escores</h3>
+                    <span id="score-method">5 folds</span>
+                  </div>
+                  <div id="score-list" class="score-list"></div>
+                </div>
+
+                <div id="result-warnings" class="warning-list"></div>
+                <div class="result-footer">
+                  <span>Modelo</span>
+                  <strong id="result-model"></strong>
+                </div>
+              </div>
+            </article>
+          </div>
+
+          <div id="model-strip" class="model-strip">
+            <div>
+              <p class="eyebrow">Modelo em uso</p>
+              <strong id="model-strip-name">Carregando informações…</strong>
+            </div>
+            <div class="model-strip-item"><span>Versão</span><strong id="model-strip-version">—</strong></div>
+            <div class="model-strip-item"><span>Classes</span><strong id="model-strip-classes">—</strong></div>
+            <div class="model-strip-item"><span>Membros</span><strong id="model-strip-members">—</strong></div>
+          </div>
+        </section>
+
+        <section id="page-model" class="page" aria-labelledby="page-title">
+          <div class="metric-grid">
+            <article class="metric-card"><span>F1 macro · desenvolvimento</span><strong id="metric-development-f1">—</strong><small>Média dos cinco folds</small></article>
+            <article class="metric-card"><span>Desvio · desenvolvimento</span><strong id="metric-development-std">—</strong><small>Variação entre os folds</small></article>
+            <article class="metric-card"><span>F1 macro · teste congelado</span><strong id="metric-test-f1">—</strong><small>Avaliação experimental final</small></article>
+            <article class="metric-card"><span>Acurácia · teste congelado</span><strong id="metric-test-accuracy">—</strong><small>Avaliação experimental final</small></article>
+          </div>
+
+          <div class="information-grid">
+            <article class="card prose-card">
+              <p class="eyebrow">Método</p>
+              <h2 id="model-method-title">Modelo selecionado</h2>
+              <p id="model-method-description">Carregando a descrição do modelo...</p>
+              <dl class="definition-list">
+                <div><dt>Entrada</dt><dd>Somente o texto da letra</dd></div>
+                <div><dt>Representação</dt><dd>TF-IDF de palavras e bigramas</dd></div>
+                <div><dt>Agregação</dt><dd id="model-aggregation">—</dd></div>
+                <div><dt>Classes</dt><dd id="model-class-list">—</dd></div>
+              </dl>
+            </article>
+            <article class="card prose-card">
+              <p class="eyebrow">Como interpretar</p>
+              <h2>Estimativa baseada no texto</h2>
+              <div id="model-warnings" class="explanation-list"></div>
+              <p>Harmonia, ritmo, instrumentação e performance não fazem parte da entrada. As métricas descrevem o experimento documentado e não garantem o desempenho para uma nova letra.</p>
+            </article>
+          </div>
+
+          <article class="card privacy-card">
+            <div class="privacy-symbol">✓</div>
+            <div><p class="eyebrow">Privacidade</p><h2>Sem histórico de consultas</h2><p>A letra é processada pela API local em memória. O painel não solicita dados pessoais e não mantém o texto depois da resposta.</p></div>
+          </article>
+        </section>
+
+        <section id="page-api" class="page" aria-labelledby="page-title">
+          <div class="api-grid">
+            <article class="card">
+              <p class="eyebrow">Contrato atual</p>
+              <h2>Endpoints disponíveis</h2>
+              <div class="endpoint-list">
+                <div class="endpoint"><span class="method get">GET</span><div><code>/health</code><p>Informa se a API e o modelo estão prontos.</p></div></div>
+                <div class="endpoint"><span class="method get">GET</span><div><code>/v1/models</code><p>Lista os modelos selecionáveis e suas métricas documentadas.</p></div></div>
+                <div class="endpoint"><span class="method post">POST</span><div><code>/v1/classify</code><p>Recebe <code>lyrics</code> e o <code>model_id</code> selecionado; retorna gênero, escores e avisos.</p></div></div>
+              </div>
+            </article>
+            <article class="card api-callout">
+              <p class="eyebrow">OpenAPI</p>
+              <h2>Documentação interativa</h2>
+              <p>Consulte schemas, exemplos e respostas de erro gerados automaticamente pela FastAPI.</p>
+              <a class="button button-primary" href="/docs" target="_blank" rel="noreferrer">Abrir documentação ↗</a>
+              <a class="schema-link" href="/openapi.json" target="_blank" rel="noreferrer">Ver schema JSON</a>
+            </article>
+          </div>
+        </section>
+      </div>
+    </main>
+  </div>
+</body>
+</html>

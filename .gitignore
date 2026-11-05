@@ -1,0 +1,46 @@
+# Arquivos de orientacao e planejamento mantidos somente neste ambiente
+/AGENTS.md
+/docs/plano_plataforma_tcc.md
+/docs/registro_desenvolvimento.md
+
+# Ambientes e caches Python
+/.venv/
+/venv/
+/env/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+build/
+dist/
+*.egg-info/
+
+# Configuracoes locais e segredos
+.env
+.env.*
+!.env.example
+*.key
+*.pem
+
+# Artefatos de modelos, dados e resultados locais
+/models/
+/data/
+/artifacts/
+/results/
+*.joblib
+*.pkl
+*.pickle
+
+# Logs e arquivos temporarios
+*.log
+*.tmp
+*.swp
+
+# Editores e sistema operacional
+/.idea/
+/.vscode/
+.DS_Store
+Thumbs.db
