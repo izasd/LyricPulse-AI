@@ -5,8 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="description" content="Classificação experimental de gêneros musicais brasileiros a partir de letras.">
   <title>LyricPulse AI</title>
-  <link rel="stylesheet" href="/assets/styles.css">
-  <script src="/assets/app.js" defer></script>
+  <link rel="stylesheet" href="/assets/styles.css?v=20261111">
+  <script src="/assets/app.js?v=20261111b" defer></script>
 </head>
 <body>
   <div class="app-shell">
@@ -31,11 +31,10 @@
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 13h8V3H3v10zm0 8h8v-6H3v6zm10 0h8V11h-8v10zm0-18v6h8V3h-8z"/></svg>
           Sobre o modelo
         </button>
-        <div class="nav-item disabled" aria-disabled="true">
+        <button class="nav-item" type="button" data-page="similarity">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17 12h-5v5h5v-5zM16 1v2H8V1H6v2H5C3.9 3 3 3.9 3 5v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2h-1V1h-2zm3 18H5V8h14v11z"/></svg>
           Similaridade
-          <span class="soon">em breve</span>
-        </div>
+        </button>
 
         <p class="nav-heading integration-heading">Integração</p>
         <button class="nav-item" type="button" data-page="api">
@@ -88,7 +87,7 @@
                 <textarea id="lyrics-input" maxlength="50000" placeholder="Cole aqui a letra para classificação…" autocomplete="off" spellcheck="true"></textarea>
                 <div id="form-message" class="form-message" role="alert" aria-live="polite"></div>
                 <div class="form-actions">
-                  <button id="classify-button" class="button button-primary" type="submit">Classificar <span aria-hidden="true">→</span></button>
+                  <button id="classify-button" class="button button-primary" type="submit" disabled>Classificar <span aria-hidden="true">→</span></button>
                   <button id="clear-button" class="button button-outline" type="button">Limpar</button>
                 </div>
               </form>
@@ -158,6 +157,47 @@
             <article class="metric-card"><span>Acurácia · teste congelado</span><strong id="metric-test-accuracy">—</strong><small>Avaliação experimental final</small></article>
           </div>
 
+          <article class="card evaluation-card">
+            <div id="evaluation-loading" class="evaluation-state" aria-live="polite">
+              <span class="spinner"></span>
+              <p>Carregando resultados por gênero…</p>
+            </div>
+            <div id="evaluation-error" class="evaluation-state hidden" role="alert">
+              <h2>Resultados por gênero indisponíveis</h2>
+              <p>A classificação continua disponível, mas o artefato agregado da avaliação não pôde ser carregado.</p>
+            </div>
+            <div id="evaluation-content" class="hidden">
+              <div class="evaluation-heading">
+                <div>
+                  <p class="eyebrow">Teste final por gênero</p>
+                  <h2 id="evaluation-model-name">Modelo selecionado</h2>
+                  <p id="evaluation-notice" class="evaluation-description">Linhas representam o gênero real; colunas, o gênero previsto.</p>
+                </div>
+                <div class="evaluation-summary" aria-label="Composição do teste final">
+                  <span><strong id="evaluation-test-rows">—</strong> letras</span>
+                  <span><strong id="evaluation-test-groups">—</strong> artistas</span>
+                </div>
+              </div>
+              <div class="evaluation-layout">
+                <section class="evaluation-matrix-panel" aria-labelledby="evaluation-matrix-title">
+                  <div class="section-heading">
+                    <h3 id="evaluation-matrix-title">Matriz de confusão normalizada</h3>
+                    <span>percentual por gênero real</span>
+                  </div>
+                  <div id="evaluation-matrix" class="matrix-scroll" role="region" aria-label="Matriz de confusão do modelo selecionado" tabindex="0"></div>
+                </section>
+                <section class="evaluation-confusions-panel" aria-labelledby="evaluation-confusions-title">
+                  <div class="section-heading">
+                    <h3 id="evaluation-confusions-title">Confusões mais frequentes</h3>
+                    <span>direção real → previsto</span>
+                  </div>
+                  <div id="evaluation-confusions" class="confusion-ranking"></div>
+                </section>
+              </div>
+              <p class="evaluation-footnote">O teste final foi reservado antes da comparação dos modelos e não foi usado para selecionar configurações.</p>
+            </div>
+          </article>
+
           <div class="information-grid">
             <article class="card prose-card">
               <p class="eyebrow">Método</p>
@@ -165,7 +205,7 @@
               <p id="model-method-description">Carregando a descrição do modelo...</p>
               <dl class="definition-list">
                 <div><dt>Entrada</dt><dd>Somente o texto da letra</dd></div>
-                <div><dt>Representação</dt><dd>TF-IDF de palavras e bigramas</dd></div>
+                <div><dt>Representação</dt><dd id="model-representation">—</dd></div>
                 <div><dt>Agregação</dt><dd id="model-aggregation">—</dd></div>
                 <div><dt>Classes</dt><dd id="model-class-list">—</dd></div>
               </dl>
@@ -184,6 +224,54 @@
           </article>
         </section>
 
+        <section id="page-similarity" class="page" aria-labelledby="page-title">
+          <div id="similarity-loading" class="card analytics-state" aria-live="polite">
+            <span class="spinner"></span>
+            <h2>Carregando análise lexical...</h2>
+          </div>
+
+          <div id="similarity-error" class="card analytics-state hidden" role="alert">
+            <h2>Análise indisponível</h2>
+            <p>Não foi possível carregar o artefato de similaridade lexical.</p>
+          </div>
+
+          <div id="similarity-content" class="hidden">
+            <article class="card similarity-intro">
+              <div>
+                <p class="eyebrow">Análise do conjunto de desenvolvimento</p>
+                <h2>Proximidade lexical entre os gêneros</h2>
+                <p>Comparamos os centroides TF-IDF das letras de cada gênero por similaridade do cosseno. Valores maiores indicam vocabulários mais próximos dentro deste conjunto.</p>
+              </div>
+              <div class="similarity-summary">
+                <span><strong id="similarity-document-count">—</strong> letras</span>
+                <span><strong id="similarity-genre-count">—</strong> gêneros</span>
+              </div>
+            </article>
+
+            <div class="similarity-layout">
+              <article class="card matrix-card">
+                <div class="section-heading">
+                  <div><p class="eyebrow">Matriz 9 × 9</p><h2>Similaridade do cosseno</h2></div>
+                  <span class="matrix-scale">menor <i></i> maior</span>
+                </div>
+                <div id="similarity-matrix" class="matrix-scroll" role="region" aria-label="Matriz de proximidade lexical" tabindex="0"></div>
+              </article>
+
+              <article class="card ranking-card">
+                <p class="eyebrow">Pares mais próximos</p>
+                <h2>Maiores similaridades</h2>
+                <div id="similarity-ranking" class="similarity-ranking"></div>
+              </article>
+            </div>
+
+            <article class="card analytics-method-card">
+              <div><p class="eyebrow">Fonte</p><strong id="similarity-source">—</strong><span id="similarity-source-detail">—</span></div>
+              <div><p class="eyebrow">Representação</p><strong id="similarity-representation">—</strong><span id="similarity-vocabulary">—</span></div>
+              <div><p class="eyebrow">Interpretação</p><strong>Proximidade lexical</strong><span id="similarity-notice">—</span></div>
+            </article>
+          </div>
+        </section>
+
         <section id="page-api" class="page" aria-labelledby="page-title">
           <div class="api-grid">
             <article class="card">
@@ -192,6 +280,8 @@
               <div class="endpoint-list">
                 <div class="endpoint"><span class="method get">GET</span><div><code>/health</code><p>Informa se a API e o modelo estão prontos.</p></div></div>
                 <div class="endpoint"><span class="method get">GET</span><div><code>/v1/models</code><p>Lista os modelos selecionáveis e suas métricas documentadas.</p></div></div>
+                <div class="endpoint"><span class="method get">GET</span><div><code>/v1/analytics/similarity</code><p>Retorna a proximidade lexical agregada entre os nove gêneros.</p></div></div>
+                <div class="endpoint"><span class="method get">GET</span><div><code>/v1/analytics/evaluation</code><p>Retorna métricas e matrizes de confusão agregadas do teste final.</p></div></div>
                 <div class="endpoint"><span class="method post">POST</span><div><code>/v1/classify</code><p>Recebe <code>lyrics</code> e o <code>model_id</code> selecionado; retorna gênero, escores e avisos.</p></div></div>
               </div>
             </article>

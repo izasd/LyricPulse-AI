@@ -9,6 +9,14 @@ from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 
+from app.analytics import (
+    EvaluationArtifactError,
+    EvaluationResponse,
+    SimilarityArtifactError,
+    SimilarityResponse,
+    load_evaluation_artifact,
+    load_similarity_artifact,
+)
 from app.config import Settings
 from app.inference import (
     ModelRegistry,
@@ -43,10 +51,22 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     async def lifespan(application: FastAPI) -> AsyncIterator[None]:
         application.state.registry = None
         application.state.model_error = None
+        application.state.similarity = None
+        application.state.similarity_error = None
+        application.state.evaluation = None
+        application.state.evaluation_error = None
         try:
             application.state.registry = load_registry(settings)
         except ModelSetupError as error:
             application.state.model_error = error
+        try:
+            application.state.similarity = load_similarity_artifact()
+        except SimilarityArtifactError as error:
+            application.state.similarity_error = error
+        try:
+            application.state.evaluation = load_evaluation_artifact()
+        except EvaluationArtifactError as error:
+            application.state.evaluation_error = error
         yield
 
     application = FastAPI(
@@ -122,6 +142,54 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                 )
                 for model_id, manifest in registry.manifests.items()
             ],
+        )
+
+    @application.get(
+        "/v1/analytics/similarity",
+        response_model=SimilarityResponse,
+        responses={503: {"model": ErrorResponse}},
+        tags=["analytics"],
+        summary="Retorna a proximidade lexical entre os nove generos",
+    )
+    def lexical_similarity(request: Request) -> SimilarityResponse | JSONResponse:
+        artifact = request.app.state.similarity
+        if isinstance(artifact, SimilarityResponse):
+            return artifact
+        error = request.app.state.similarity_error
+        if not isinstance(error, SimilarityArtifactError):
+            error = SimilarityArtifactError(
+                "similarity_unavailable",
+                "A analise de similaridade lexical nao esta disponivel.",
+            )
+        return _error_response(
+            status_code=503,
+            code=error.code,
+            message=error.public_message,
+        )
+
+    @application.get(
+        "/v1/analytics/evaluation",
+        response_model=EvaluationResponse,
+        responses={503: {"model": ErrorResponse}},
+        tags=["analytics"],
+        summary="Retorna metricas e matrizes da avaliacao final aprovada",
+    )
+    def experimental_evaluation(
+        request: Request,
+    ) -> EvaluationResponse | JSONResponse:
+        artifact = request.app.state.evaluation
+        if isinstance(artifact, EvaluationResponse):
+            return artifact
+        error = request.app.state.evaluation_error
+        if not isinstance(error, EvaluationArtifactError):
+            error = EvaluationArtifactError(
+                "evaluation_unavailable",
+                "Os resultados experimentais agregados nao estao disponiveis.",
+            )
+        return _error_response(
+            status_code=503,
+            code=error.code,
+            message=error.public_message,
         )
 
     @application.post(

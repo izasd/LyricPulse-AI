@@ -1,0 +1,338 @@
+{
+  "schema_version": 1,
+  "artifact_id": "ufmg_development_tfidf_centroid_cosine_v1",
+  "source": {
+    "dataset_id": "ufmg_benchmark_cv5",
+    "dataset_sha256": "e8768e031d94a1e36c00205d2c35e8a32c3b8d88d31892684a593784d30f868e",
+    "manifest_sha256": "c553b978653ad1adee021f72c8d28fffbcf0291fc07436ecf06a0399ea4d74be",
+    "split": "development",
+    "documents": 4273,
+    "genres": 9,
+    "ignored_test_rows": 1099,
+    "development_ids_sha256": "6b4929fd4aa4ced4ebba3f2c8e2ee7d667e4902bf497940f0f84533876ad9be7"
+  },
+  "method": {
+    "representation": "TF-IDF de palavras e bigramas",
+    "aggregation": "centroide aritmetico por genero",
+    "metric": "similaridade do cosseno entre centroides",
+    "vectorizer": {
+      "analyzer": "word",
+      "ngram_range": [
+        1,
+        2
+      ],
+      "min_df": 2,
+      "max_df": 0.95,
+      "max_features": 50000,
+      "sublinear_tf": true,
+      "norm": "l2"
+    },
+    "vocabulary_size": 40468
+  },
+  "genres": [
+    "forró",
+    "gospel/religioso",
+    "mpb",
+    "pop",
+    "rap",
+    "rock",
+    "romântico",
+    "samba",
+    "sertanejo"
+  ],
+  "documents_by_genre": {
+    "forró": 219,
+    "gospel/religioso": 644,
+    "mpb": 622,
+    "pop": 335,
+    "rap": 622,
+    "rock": 639,
+    "romântico": 350,
+    "samba": 230,
+    "sertanejo": 612
+  },
+  "matrix": [
+    [
+      1.0,
+      0.821009,
+      0.661204,
+      0.769208,
+      0.639886,
+      0.649252,
+      0.798845,
+      0.760006,
+      0.792514
+    ],
+    [
+      0.821009,
+      1.0,
+      0.710896,
+      0.807389,
+      0.68805,
+      0.712242,
+      0.848384,
+      0.819662,
+      0.827082
+    ],
+    [
+      0.661204,
+      0.710896,
+      1.0,
+      0.835579,
+      0.916424,
+      0.917653,
+      0.782437,
+      0.733712,
+      0.71025
+    ],
+    [
+      0.769208,
+      0.807389,
+      0.835579,
+      1.0,
+      0.823595,
+      0.829526,
+      0.842241,
+      0.790167,
+      0.804541
+    ],
+    [
+      0.639886,
+      0.68805,
+      0.916424,
+      0.823595,
+      1.0,
+      0.915423,
+      0.76438,
+      0.711601,
+      0.695767
+    ],
+    [
+      0.649252,
+      0.712242,
+      0.917653,
+      0.829526,
+      0.915423,
+      1.0,
+      0.776301,
+      0.734695,
+      0.711275
+    ],
+    [
+      0.798845,
+      0.848384,
+      0.782437,
+      0.842241,
+      0.76438,
+      0.776301,
+      1.0,
+      0.818086,
+      0.82556
+    ],
+    [
+      0.760006,
+      0.819662,
+      0.733712,
+      0.790167,
+      0.711601,
+      0.734695,
+      0.818086,
+      1.0,
+      0.791335
+    ],
+    [
+      0.792514,
+      0.827082,
+      0.71025,
+      0.804541,
+      0.695767,
+      0.711275,
+      0.82556,
+      0.791335,
+      1.0
+    ]
+  ],
+  "ranking": [
+    {
+      "genre_a": "mpb",
+      "genre_b": "rock",
+      "similarity": 0.917653
+    },
+    {
+      "genre_a": "mpb",
+      "genre_b": "rap",
+      "similarity": 0.916424
+    },
+    {
+      "genre_a": "rap",
+      "genre_b": "rock",
+      "similarity": 0.915423
+    },
+    {
+      "genre_a": "gospel/religioso",
+      "genre_b": "romântico",
+      "similarity": 0.848384
+    },
+    {
+      "genre_a": "pop",
+      "genre_b": "romântico",
+      "similarity": 0.842241
+    },
+    {
+      "genre_a": "mpb",
+      "genre_b": "pop",
+      "similarity": 0.835579
+    },
+    {
+      "genre_a": "pop",
+      "genre_b": "rock",
+      "similarity": 0.829526
+    },
+    {
+      "genre_a": "gospel/religioso",
+      "genre_b": "sertanejo",
+      "similarity": 0.827082
+    },
+    {
+      "genre_a": "romântico",
+      "genre_b": "sertanejo",
+      "similarity": 0.82556
+    },
+    {
+      "genre_a": "pop",
+      "genre_b": "rap",
+      "similarity": 0.823595
+    },
+    {
+      "genre_a": "forró",
+      "genre_b": "gospel/religioso",
+      "similarity": 0.821009
+    },
+    {
+      "genre_a": "gospel/religioso",
+      "genre_b": "samba",
+      "similarity": 0.819662
+    },
+    {
+      "genre_a": "romântico",
+      "genre_b": "samba",
+      "similarity": 0.818086
+    },
+    {
+      "genre_a": "gospel/religioso",
+      "genre_b": "pop",
+      "similarity": 0.807389
+    },
+    {
+      "genre_a": "pop",
+      "genre_b": "sertanejo",
+      "similarity": 0.804541
+    },
+    {
+      "genre_a": "forró",
+      "genre_b": "romântico",
+      "similarity": 0.798845
+    },
+    {
+      "genre_a": "forró",
+      "genre_b": "sertanejo",
+      "similarity": 0.792514
+    },
+    {
+      "genre_a": "samba",
+      "genre_b": "sertanejo",
+      "similarity": 0.791335
+    },
+    {
+      "genre_a": "pop",
+      "genre_b": "samba",
+      "similarity": 0.790167
+    },
+    {
+      "genre_a": "mpb",
+      "genre_b": "romântico",
+      "similarity": 0.782437
+    },
+    {
+      "genre_a": "rock",
+      "genre_b": "romântico",
+      "similarity": 0.776301
+    },
+    {
+      "genre_a": "forró",
+      "genre_b": "pop",
+      "similarity": 0.769208
+    },
+    {
+      "genre_a": "rap",
+      "genre_b": "romântico",
+      "similarity": 0.76438
+    },
+    {
+      "genre_a": "forró",
+      "genre_b": "samba",
+      "similarity": 0.760006
+    },
+    {
+      "genre_a": "rock",
+      "genre_b": "samba",
+      "similarity": 0.734695
+    },
+    {
+      "genre_a": "mpb",
+      "genre_b": "samba",
+      "similarity": 0.733712
+    },
+    {
+      "genre_a": "gospel/religioso",
+      "genre_b": "rock",
+      "similarity": 0.712242
+    },
+    {
+      "genre_a": "rap",
+      "genre_b": "samba",
+      "similarity": 0.711601
+    },
+    {
+      "genre_a": "rock",
+      "genre_b": "sertanejo",
+      "similarity": 0.711275
+    },
+    {
+      "genre_a": "gospel/religioso",
+      "genre_b": "mpb",
+      "similarity": 0.710896
+    },
+    {
+      "genre_a": "mpb",
+      "genre_b": "sertanejo",
+      "similarity": 0.71025
+    },
+    {
+      "genre_a": "rap",
+      "genre_b": "sertanejo",
+      "similarity": 0.695767
+    },
+    {
+      "genre_a": "gospel/religioso",
+      "genre_b": "rap",
+      "similarity": 0.68805
+    },
+    {
+      "genre_a": "forró",
+      "genre_b": "mpb",
+      "similarity": 0.661204
+    },
+    {
+      "genre_a": "forró",
+      "genre_b": "rock",
+      "similarity": 0.649252
+    },
+    {
+      "genre_a": "forró",
+      "genre_b": "rap",
+      "similarity": 0.639886
+    }
+  ],
+  "notice": "Os valores medem proximidade lexical nas letras de desenvolvimento; nao representam similaridade musical entre os generos."
+}
