@@ -22,9 +22,15 @@ def test_custom_web_interface_is_served_with_its_assets(tmp_path: Path) -> None:
     assert page.status_code == 200
     assert "LyricPulse" in page.text
     assert 'id="classification-form"' in page.text
+    assert 'data-page="similarity"' in page.text
+    assert 'id="similarity-matrix"' in page.text
+    assert 'id="evaluation-matrix"' in page.text
+    assert 'id="evaluation-confusions"' in page.text
     assert styles.status_code == 200
     assert "--brand: #1d9e75" in styles.text
     assert script.status_code == 200
     assert 'fetch("/v1/classify"' in script.text
+    assert 'fetch("/v1/analytics/similarity"' in script.text
+    assert 'fetch("/v1/analytics/evaluation"' in script.text
     assert "localStorage" not in script.text
     assert "sessionStorage" not in script.text

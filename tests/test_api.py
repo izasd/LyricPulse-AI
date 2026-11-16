@@ -8,6 +8,8 @@ import pytest
 from fastapi.testclient import TestClient
 
 import app.api.main as api_main
+import app.inference.registry as registry_module
+from app.analytics import EvaluationArtifactError
 from app.api.main import create_app
 from app.api.schemas import MAX_LYRICS_CHARACTERS
 from app.config import Settings
@@ -31,6 +33,8 @@ def test_health_model_and_classification_contract(
     with TestClient(application) as client:
         health = client.get("/health")
         model = client.get("/v1/model")
+        similarity = client.get("/v1/analytics/similarity")
+        evaluation = client.get("/v1/analytics/evaluation")
         classification = client.post(
             "/v1/classify",
             json={"lyrics": synthetic_text},
@@ -47,6 +51,15 @@ def test_health_model_and_classification_contract(
     assert model.json()["members"] == 5
     assert model.json()["classes"] == LABELS
     assert model.json()["max_lyrics_characters"] == MAX_LYRICS_CHARACTERS
+    assert similarity.status_code == 200
+    assert similarity.json()["source"]["split"] == "development"
+    assert similarity.json()["source"]["documents"] == 4273
+    assert len(similarity.json()["matrix"]) == 9
+    assert evaluation.status_code == 200
+    assert evaluation.json()["source"]["split"] == "frozen_test"
+    assert evaluation.json()["source"]["rows"] == 1099
+    assert len(evaluation.json()["models"]) == 6
+    assert len(evaluation.json()["models"]["bertimbau_full"]["confusion_matrix"]) == 9
     assert classification.status_code == 200
     body = classification.json()
     assert body["predicted_genre"] == "forro"
@@ -133,6 +146,56 @@ def test_missing_model_returns_safe_service_errors(tmp_path: Path) -> None:
     assert "texto" not in classification.text
 
 
+def test_unknown_model_does_not_disable_the_default_model(
+    configured_settings: Settings,
+) -> None:
+    with TestClient(create_app(configured_settings)) as client:
+        response = client.post(
+            "/v1/classify",
+            json={"lyrics": "marcador-sintetico-privado", "model_id": "unknown"},
+        )
+        retry = client.post("/v1/classify", json={"lyrics": "texto sintetico"})
+
+    assert response.status_code == 422
+    assert response.json()["error"]["code"] == "model_not_found"
+    assert "marcador-sintetico-privado" not in response.text
+    assert retry.status_code == 200
+
+
+def test_input_at_character_limit_is_accepted(configured_settings: Settings) -> None:
+    with TestClient(create_app(configured_settings)) as client:
+        response = client.post(
+            "/v1/classify", json={"lyrics": "a" * MAX_LYRICS_CHARACTERS}
+        )
+
+    assert response.status_code == 200
+    assert len(response.json()["scores"]) == 9
+
+
+def test_analytics_remain_available_without_models(tmp_path: Path) -> None:
+    with TestClient(create_app(Settings(model_root=tmp_path))) as client:
+        assert client.get("/health").status_code == 503
+        assert client.get("/v1/analytics/evaluation").status_code == 200
+        assert client.get("/v1/analytics/similarity").status_code == 200
+
+
+def test_missing_evaluation_does_not_disable_classification(
+    configured_settings: Settings,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    def unavailable_evaluation():
+        raise EvaluationArtifactError("evaluation_unavailable", "Resultados indisponiveis.")
+
+    monkeypatch.setattr(api_main, "load_evaluation_artifact", unavailable_evaluation)
+    with TestClient(create_app(configured_settings)) as client:
+        response = client.get("/v1/analytics/evaluation")
+        prediction = client.post("/v1/classify", json={"lyrics": "texto sintetico"})
+
+    assert response.status_code == 503
+    assert response.json()["error"]["code"] == "evaluation_unavailable"
+    assert prediction.status_code == 200
+
+
 def test_model_is_loaded_only_once(
     configured_settings: Settings,
     monkeypatch: pytest.MonkeyPatch,
@@ -151,6 +214,27 @@ def test_model_is_loaded_only_once(
         assert client.get("/health").status_code == 200
         assert client.get("/v1/model").status_code == 200
         assert client.post("/v1/classify", json={"lyrics": "texto"}).status_code == 200
+
+    assert calls == 1
+
+
+def test_ensemble_is_reused_across_requests(
+    configured_settings: Settings,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    original_loader = registry_module.load_ensemble
+    calls = 0
+
+    def counting_loader(*args, **kwargs):
+        nonlocal calls
+        calls += 1
+        return original_loader(*args, **kwargs)
+
+    monkeypatch.setattr(registry_module, "load_ensemble", counting_loader)
+    with TestClient(create_app(configured_settings)) as client:
+        for _ in range(2):
+            assert client.post("/v1/classify", json={"lyrics": "texto"}).status_code == 200
+        assert client.get("/v1/models").status_code == 200
 
     assert calls == 1
 
@@ -180,6 +264,8 @@ def test_openapi_documents_public_contract(configured_settings: Settings) -> Non
         "/health",
         "/v1/model",
         "/v1/models",
+        "/v1/analytics/similarity",
+        "/v1/analytics/evaluation",
         "/v1/classify",
     }
     classify_operation = schema["paths"]["/v1/classify"]["post"]
