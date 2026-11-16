@@ -1,16 +1,20 @@
 # LyricPulse AI
 
 Plataforma web do TCC sobre classificacao de generos musicais a partir de letras em portugues
-brasileiro. O MVP tera uma API FastAPI, um painel em HTML/CSS/JavaScript e uma visualizacao de proximidade
+brasileiro. O MVP possui uma API FastAPI, um painel em HTML/CSS/JavaScript e uma visualizacao de proximidade
 lexical entre os nove generos do benchmark.
 
 ## Estado atual
 
-As Etapas 0, 1, 2 e 2.1 estao implementadas: a estrutura do projeto, a API REST, o painel e o
-catalogo completo de modelos. O painel web permite escolher entre os ensembles de Regressao Logistica, SVM
-linear, CNN, BiLSTM com embeddings aprendidos desde a inicializacao aleatoria, BiLSTM com GloVe e
-BERTimbau com fine-tuning completo. A revisao visual final em uma janela comum de notebook e os
-analiticos permanecem nas etapas seguintes.
+As Etapas 0, 1, 2, 2.1 e 3 estao implementadas: a estrutura do projeto, a API REST, o painel, o
+catalogo completo de modelos e as visualizacoes analiticas. O painel web permite escolher entre os
+ensembles de Regressao Logistica, SVM linear, CNN, BiLSTM com embeddings aprendidos desde a
+inicializacao aleatoria, BiLSTM com GloVe e BERTimbau com fine-tuning completo. A proximidade
+lexical e as matrizes de confusao agregadas do teste final estao disponiveis sem publicar letras.
+
+A Etapa 4 esta em verificacao final: a instalacao em ambiente virtual novo e os testes dos seis
+modelos passaram. A classificacao foi conferida no navegador; as capturas completas da demonstracao
+e a revisao final pela autora permanecem pendentes.
 
 O prototipo visual em `docs/lyricpulse_prototipos.html` orienta a navegacao e a hierarquia do
 painel. Os numeros, endpoints e recursos demonstrativos do prototipo nao representam o contrato
@@ -36,8 +40,14 @@ No PowerShell, a partir da raiz deste repositorio:
 py -3.13 -m venv .venv
 .\.venv\Scripts\Activate.ps1
 python -m pip install --upgrade pip
-python -m pip install -r requirements-dev.txt
+python -m pip install -r requirements-dev.txt -c constraints-windows-py313.txt
 ```
+
+O arquivo `constraints-windows-py313.txt` fixa tambem as dependencias indiretas da instalacao
+validada em Windows/Python 3.13.0 em 11/11/2026. Nessa verificacao, um ambiente virtual novo, sem
+herdar pacotes do sistema, instalou os requisitos e passou nos 42 testes Python com os seis
+modelos reais. Para atualizar dependencias, revisar os requisitos e gerar novamente as restricoes
+somente depois de validar um novo ambiente.
 
 ## Configuracao dos modelos
 
@@ -84,11 +94,17 @@ python -m uvicorn app.api.main:app --host 127.0.0.1 --port 8000
 O painel fica disponivel em `http://127.0.0.1:8000`. A documentacao OpenAPI fica em
 `http://127.0.0.1:8000/docs` e o schema JSON em `http://127.0.0.1:8000/openapi.json`.
 
+O [guia de demonstracao](docs/guia_demonstracao.md) descreve uma sequencia para apresentar a
+classificacao, os modelos selecionaveis, os resultados por genero e a similaridade lexical, com
+texto sintetico e orientacoes para as capturas da entrega.
+
 Endpoints implementados:
 
 - `GET /health`: informa se o catalogo e o modelo recomendado estao prontos;
 - `GET /v1/model`: descreve o modelo recomendado, para compatibilidade;
 - `GET /v1/models`: lista os modelos selecionaveis e suas metricas documentadas;
+- `GET /v1/analytics/similarity`: retorna a matriz e o ranking de proximidade lexical;
+- `GET /v1/analytics/evaluation`: retorna metricas e matrizes agregadas do teste final;
 - `POST /v1/classify`: recebe `lyrics` e, opcionalmente, `model_id`, com limite de 50.000 caracteres.
 
 Exemplo com texto sintetico:
@@ -118,15 +134,77 @@ Face durante a inferencia.
 O painel e os endpoints usam o mesmo servidor. A interface envia a letra e o identificador do
 modelo escolhido, limpa o campo depois da submissao e nao cria historico de consultas no navegador.
 
-## Verificacoes
+## Similaridade lexical
+
+O artefato `app/analytics/lexical_similarity_v1.json` foi calculado somente com as 4.273 letras do
+conjunto de desenvolvimento do benchmark UFMG. O teste congelado de 1.099 letras nao participa do
+ajuste do TF-IDF, dos centroides nem da matriz. O JSON publicado contem apenas hashes, contagens e
+valores agregados.
+
+Para reproduzir o artefato com o dataset local do projeto experimental:
 
 ```powershell
+python scripts/generate_similarity_artifact.py `
+  --dataset ..\brazilian-lyrics-genre-classification\data\processed\ufmg_benchmark_cv5.csv `
+  --manifest ..\brazilian-lyrics-genre-classification\docs\manifests\ufmg_benchmark_cv5.csv
+```
+
+O gerador valida os hashes congelados, usa TF-IDF de palavras e bigramas, calcula um centroide por
+genero e aplica similaridade do cosseno. A saida representa proximidade lexical no conjunto de
+desenvolvimento, nao similaridade musical.
+
+## Resultados experimentais
+
+O artefato `app/analytics/experimental_evaluation_v1.json` reune somente resultados agregados dos
+seis ensembles aprovados. Ele contem metricas, contagens e matrizes de confusao do teste congelado
+de 1.099 letras e 129 artistas. O teste nao foi usado para escolher configuracoes, e nenhuma letra,
+previsao individual ou identificador de artista e publicado.
+
+Para reproduzir o artefato a partir das saidas auditadas do projeto experimental:
+
+```powershell
+python scripts/generate_evaluation_artifact.py `
+  --output-manifest ..\brazilian-lyrics-genre-classification\docs\manifests\ufmg_final_test_outputs_v1.json `
+  --metrics-root ..\brazilian-lyrics-genre-classification\results\metrics\fixed_test\ufmg_final_test_ensemble_v1 `
+  --predictions-root ..\brazilian-lyrics-genre-classification\results\predictions\fixed_test\ufmg_final_test_ensemble_v1
+```
+
+O gerador confere o hash do manifesto final, exige a auditoria aprovada e valida cada acuracia
+contra as predicoes antes de salvar o JSON agregado.
+
+## Verificacoes
+
+Com o ambiente virtual ativo, execute os testes independentes dos modelos locais:
+
+```powershell
+python -m pip check
+python -m pytest -m "not integration"
+```
+
+Os testes de comportamento da interface usam somente os recursos padrao do Node.js 22. Nao e
+necessario instalar pacotes npm, e o Node.js nao e necessario para executar a plataforma:
+
+```powershell
+node --test tests/ui.test.cjs
+```
+
+Para verificar o catalogo real e executar os seis ensembles pela API, configure
+`LYRICPULSE_MODEL_DIR` conforme a secao de configuracao e execute:
+
+```powershell
+$env:LYRICPULSE_TRANSFORMER_DEVICE = "cpu"
 python -m pytest
 ```
 
-Para incluir o teste de integracao com os cinco artefatos reais, mantenha
-`LYRICPULSE_MODEL_DIR` configurada ao executar a suite. Quando a variavel nao existe, somente esse
-teste e ignorado.
+As integracoes usam texto sintetico, sem executar treinamento nem consultar o dataset de teste.
+Elas verificam todos os modelos do catalogo, os nove escores por resposta, a diferenca entre
+probabilidades e margens do SVM e a correspondencia com as metricas agregadas aprovadas.
+Sem `LYRICPULSE_MODEL_DIR`, os testes marcados como `integration` sao ignorados.
+
+Os testes da interface executam o JavaScript com uma superficie DOM simulada. Eles verificam a
+troca de modelo e de matriz, o descarte do texto apos envio, os estados de carregamento, o
+tratamento de API indisponivel e a rejeicao de respostas incompletas. A revisao visual no navegador
+e uma verificacao adicional.
 
 ## Estrutura
 
