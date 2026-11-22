@@ -13,12 +13,17 @@ inicializacao aleatoria, BiLSTM com GloVe e BERTimbau com fine-tuning completo. 
 lexical e as matrizes de confusao agregadas do teste final estao disponiveis sem publicar letras.
 
 A Etapa 4 esta em verificacao final: a instalacao em ambiente virtual novo e os testes dos seis
-modelos passaram. A classificacao foi conferida no navegador; as capturas completas da demonstracao
-e a revisao final pela autora permanecem pendentes.
+modelos passaram. Em 16/11/2026 a interface foi redesenhada a partir do prototipo e conferida no
+navegador; as capturas completas da demonstracao e a revisao final pela autora permanecem
+pendentes.
 
-O prototipo visual em `docs/lyricpulse_prototipos.html` orienta a navegacao e a hierarquia do
-painel. Os numeros, endpoints e recursos demonstrativos do prototipo nao representam o contrato
-final da aplicacao.
+O prototipo visual em `docs/lyricpulse_prototipos.html` orienta a navegacao, a tipografia (Syne e
+DM Mono), a paleta por genero e a hierarquia do painel. A interface tem as telas Painel,
+Classificar (com opcoes de modelo e **Carregar arquivo**), Similaridade (matriz, mapa de
+proximidade e ranking por genero), Sobre o modelo e API & Docs. Os numeros, endpoints e recursos
+demonstrativos do prototipo nao representam o contrato final da aplicacao: as telas mostram
+somente dados reais da API e dos artefatos agregados, e recursos sem base experimental, como
+termos influentes ou deteccao de conteudo explicito, nao foram incluidos.
 
 ## Requisitos
 
@@ -92,7 +97,9 @@ python -m uvicorn app.api.main:app --host 127.0.0.1 --port 8000
 ```
 
 O painel fica disponivel em `http://127.0.0.1:8000`. A documentacao OpenAPI fica em
-`http://127.0.0.1:8000/docs` e o schema JSON em `http://127.0.0.1:8000/openapi.json`.
+`http://127.0.0.1:8000/docs` e o schema JSON em `http://127.0.0.1:8000/openapi.json`. O `/docs`
+usa os arquivos locais do Swagger UI em `app/ui/static/vendor/swagger-ui` e funciona sem internet;
+o ReDoc nao e publicado.
 
 O [guia de demonstracao](docs/guia_demonstracao.md) descreve uma sequencia para apresentar a
 classificacao, os modelos selecionaveis, os resultados por genero e a similaridade lexical, com
@@ -132,7 +139,16 @@ Transformers simultaneamente na RAM ou VRAM e nao depende de download nem do cac
 Face durante a inferencia.
 
 O painel e os endpoints usam o mesmo servidor. A interface envia a letra e o identificador do
-modelo escolhido, limpa o campo depois da submissao e nao cria historico de consultas no navegador.
+modelo escolhido e limpa o campo depois da submissao. O botao **Carregar arquivo** le um `.txt` no
+proprio navegador (UTF-8 ou Windows-1252) e apenas preenche o campo; nada e enviado antes do clique
+em Classificar. O Painel mostra um resumo das classificacoes da aba atual (modelo, genero, escore,
+palavras e tempo de resposta), mantido somente em memoria, sem o texto da letra e sem
+`localStorage`; ele desaparece ao recarregar a pagina.
+
+Antes da inferencia, a API normaliza a entrada em `app/inference/text.py`: remove acentos e
+pontuacao e reduz espacos repetidos. Isso aproxima o texto colado do formato da coluna "Letra
+Tratada" usada no treinamento, que nao tem pontuacao e, na pratica, nao tem acentos. A
+normalizacao nao altera nenhum modelo.
 
 ## Similaridade lexical
 
@@ -202,9 +218,13 @@ probabilidades e margens do SVM e a correspondencia com as metricas agregadas ap
 Sem `LYRICPULSE_MODEL_DIR`, os testes marcados como `integration` sao ignorados.
 
 Os testes da interface executam o JavaScript com uma superficie DOM simulada. Eles verificam a
-troca de modelo e de matriz, o descarte do texto apos envio, os estados de carregamento, o
-tratamento de API indisponivel e a rejeicao de respostas incompletas. A revisao visual no navegador
-e uma verificacao adicional.
+troca de modelo e de matriz, a sincronia entre as opcoes de modelo e o seletor, o descarte do texto
+apos envio, os estados de carregamento, o tratamento de API indisponivel, a rejeicao de respostas
+incompletas, os totais do Painel, o resumo da sessao sem letras, a leitura e a rejeicao de arquivos
+e o mapa de proximidade. A revisao visual no navegador e uma verificacao adicional.
+
+Em 16/11/2026, com os seis modelos reais, a suite Python passou com 52 testes (42 independentes dos
+modelos e 10 de integracao) e a suite da interface passou com 21 testes.
 
 ## Estrutura
 
@@ -224,4 +244,11 @@ descartado depois da resposta. A selecao de `model_id` apenas escolhe o artefato
 A Regressao Logistica, a CNN, as duas BiLSTMs e o BERTimbau completo retornam medias de
 probabilidades; o SVM retorna margens de decisao, que nao devem ser lidas como probabilidades.
 Nenhuma saida constitui classificacao musical definitiva.
-A similaridade prevista para o MVP mede proximidade lexical em representacoes TF-IDF.
+A similaridade implementada mede proximidade lexical em representacoes TF-IDF, nao similaridade
+musical. Os rotulos de genero sao herdados da base de origem; uma auditoria complementar do projeto
+experimental (Execucao 37 do registro de treinamento) indicou inconsistencias em parte deles.
+
+## Componentes de terceiros
+
+- Fontes Syne e DM Mono, sob SIL Open Font License 1.1 (`app/ui/static/fonts/OFL-*.txt`).
+- Swagger UI 5.17.14, sob Apache License 2.0 (`app/ui/static/vendor/swagger-ui/LICENSE`).
