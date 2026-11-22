@@ -7,6 +7,7 @@ from dataclasses import dataclass
 import numpy as np
 
 from .loader import LoadedEnsemble
+from .text import normalize_lyrics
 
 
 @dataclass(frozen=True, slots=True)
@@ -26,6 +27,7 @@ def predict(ensemble: LoadedEnsemble, lyrics: str) -> Prediction:
     """Average the five fold probabilities in the manifest class order."""
 
     labels = ensemble.manifest.labels
+    lyrics = normalize_lyrics(lyrics)
     fold_scores: list[np.ndarray] = []
 
     for member, indices in zip(
