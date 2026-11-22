@@ -52,7 +52,7 @@ def test_real_catalog_model_and_experimental_results_match(
     if body["score_type"] == "probability":
         assert sum(body["scores"].values()) == pytest.approx(1.0, abs=1e-4)
     else:
-        assert any("margens de decisao" in warning for warning in body["warnings"])
+        assert any("margens de decisão" in warning for warning in body["warnings"])
     assert synthetic_text not in response.text
 
     artifact = platform_client.get("/v1/analytics/evaluation").json()

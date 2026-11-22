@@ -9,13 +9,13 @@ from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 MAX_LYRICS_CHARACTERS = 50_000
 INTERPRETATION_WARNINGS = (
-    "Os escores sao estimativas produzidas pelo modelo.",
-    "Generos musicais podem se sobrepor.",
-    "Uma letra isolada nao determina de forma definitiva o genero musical.",
+    "Os escores são estimativas produzidas pelo modelo.",
+    "Gêneros musicais podem se sobrepor.",
+    "Uma letra isolada não determina de forma definitiva o gênero musical.",
 )
 METRICS_NOTICE = (
-    "Metricas obtidas na avaliacao experimental documentada; "
-    "nao garantem o desempenho para uma nova letra."
+    "Métricas obtidas na avaliação experimental documentada; "
+    "não garantem o desempenho para uma nova letra."
 )
 
 
@@ -28,14 +28,14 @@ class ClassifyRequest(BaseModel):
         strict=True,
         min_length=1,
         max_length=MAX_LYRICS_CHARACTERS,
-        description="Texto da letra em portugues brasileiro.",
+        description="Texto da letra em português brasileiro.",
     )
     model_id: str | None = Field(
         default=None,
         min_length=1,
         max_length=80,
         pattern=r"^[a-z0-9_]+$",
-        description="Modelo do catalogo. Quando omitido, usa o modelo recomendado.",
+        description="Modelo do catálogo. Quando omitido, usa o modelo recomendado.",
     )
 
     @field_validator("lyrics")

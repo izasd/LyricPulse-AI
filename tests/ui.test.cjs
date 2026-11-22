@@ -77,6 +77,7 @@ async function loadUI(overrides = {}) {
       createElement: () => new Element(), createTextNode: (text) => text,
     },
     window: { scrollTo() {} },
+    TextDecoder,
     fetch: async (url, options) => {
       requests.push({ url, options });
       if (!routes[url]) throw new Error(`Unexpected request ${url}`);
@@ -102,6 +103,17 @@ function prediction(modelId = "logreg_tfidf") {
   };
 }
 
+const displayNames = {
+  logreg_tfidf: "Regressão Logística", svm_linear_tfidf: "SVM linear",
+  cnn: "CNN", bilstm_random: "BiLSTM",
+  bilstm_glove: "BiLSTM + GloVe", bertimbau_full: "BERTimbau completo",
+};
+
+function fakeFile(name, bytes, type = "text/plain") {
+  const buffer = Uint8Array.from(bytes);
+  return { name, type, size: buffer.length, arrayBuffer: async () => buffer.buffer };
+}
+
 test("each selected model updates its representation and experimental matrix", async () => {
   const ui = await loadUI();
   assert.equal(ui.node("#classify-button").disabled, false);
@@ -114,7 +126,7 @@ test("each selected model updates its representation and experimental matrix", a
     ui.node("#model-select").value = id;
     ui.run("renderModel(selectedModel())");
     assert.match(ui.node("#model-representation").textContent, representation);
-    assert.equal(ui.node("#evaluation-model-name").textContent, id);
+    assert.equal(ui.node("#evaluation-model-name").textContent, displayNames[id]);
     assert.equal(ui.node("#evaluation-content").classList.contains("hidden"), false);
     assert.equal(ui.node("#evaluation-matrix").children[0].children[2].children.length, 9);
     assert.equal(ui.node("#metric-test-f1").textContent, evaluation.models[id].metrics.f1_macro.toFixed(4).replace(".", ","));
@@ -193,6 +205,95 @@ test("SVM decision scores retain negative margins without probability validation
   await ui.submit();
   assert.equal(ui.node("#form-message").textContent, "");
   assert.match(ui.node("#score-method").textContent, /escores de decisão/);
+  const values = ui.node("#score-list").children.map((row) => row.children[2].textContent);
+  assert.equal(values[0], "+0,400");
+  assert.ok(values.slice(1).every((value) => value === "−0,700"));
+});
+
+test("radio options and the model select stay in sync", async () => {
+  const ui = await loadUI();
+  assert.equal(ui.node("#model-options").children.length, 6);
+  assert.equal(ui.run("modelRadios.get('logreg_tfidf').checked"), true);
+  ui.run("selectModel('bertimbau_full')");
+  assert.equal(ui.node("#model-select").value, "bertimbau_full");
+  assert.equal(ui.run("modelRadios.get('bertimbau_full').checked"), true);
+  assert.equal(ui.run("modelRadios.get('logreg_tfidf').checked"), false);
+  assert.equal(ui.node("#model-method-title").textContent, "BERTimbau completo");
+  assert.equal(ui.node("#model-version").textContent, "v1 · bertimbau_full_v1");
+});
+
+test("dashboard shows the benchmark totals and the descriptive model ranking", async () => {
+  const ui = await loadUI();
+  assert.equal(ui.node("#dash-total-lyrics").textContent, "5.372");
+  assert.equal(ui.node("#dash-total-detail").textContent, "4.273 desenvolvimento · 1.099 teste");
+  assert.equal(ui.node("#dash-genres").textContent, "9");
+  assert.equal(ui.node("#dash-models").textContent, "6");
+  assert.equal(ui.node("#dash-recommended-f1").textContent, "0,2856");
+  assert.equal(ui.node("#dash-distribution").children.length, 9);
+  const ranking = ui.node("#dash-model-ranking").children;
+  assert.equal(ranking.length, 6);
+  assert.equal(ranking[0].children[0].children[0].textContent, "Regressão Logística");
+});
+
+test("session summary keeps metadata but never the submitted lyrics", async () => {
+  const ui = await loadUI({ "/v1/classify": () => jsonResponse(prediction()) });
+  assert.equal(ui.node("#history-wrap").classList.contains("hidden"), true);
+  ui.node("#lyrics-input").value = "texto sintetico privado da sessao";
+  await ui.submit();
+  assert.equal(ui.node("#history-empty").classList.contains("hidden"), true);
+  assert.equal(ui.node("#history-wrap").classList.contains("hidden"), false);
+  const rows = ui.node("#history-body").children;
+  assert.equal(rows.length, 1);
+  const texts = JSON.stringify(rows[0].children.map((cell) => [cell.textContent, ...cell.children.map((child) => child.textContent)]));
+  assert.ok(!texts.includes("privado"));
+  assert.match(texts, /Rap/);
+  assert.equal(ui.node("#result-words").textContent, "5");
+});
+
+test("loading a text file fills the field without sending it", async () => {
+  const ui = await loadUI();
+  const utf8 = [...new TextEncoder().encode("Canção sintética\nsegunda linha")];
+  await ui.run("loadLyricsFile")(fakeFile("letra.txt", utf8));
+  assert.equal(ui.node("#lyrics-input").value, "Canção sintética\nsegunda linha");
+  assert.match(ui.node("#file-status").textContent, /letra\.txt/);
+  assert.equal(ui.node("#character-count").textContent, "30 / 50.000");
+
+  await ui.run("loadLyricsFile")(fakeFile("windows.txt", [0x43, 0x61, 0x6e, 0xe7, 0xe3, 0x6f]));
+  assert.equal(ui.node("#lyrics-input").value, "Canção");
+  assert.equal(ui.requests.filter((request) => request.url === "/v1/classify").length, 0);
+});
+
+test("invalid files are rejected and leave the field unchanged", async () => {
+  const ui = await loadUI();
+  ui.node("#lyrics-input").value = "texto anterior";
+  for (const file of [
+    fakeFile("imagem.png", [1, 2, 3], "image/png"),
+    fakeFile("vazio.txt", [32, 10]),
+    fakeFile("grande.txt", new Array(400001).fill(97)),
+    fakeFile("longo.txt", new Array(50001).fill(97)),
+  ]) {
+    ui.node("#form-message").textContent = "";
+    await ui.run("loadLyricsFile")(file);
+    assert.ok(ui.node("#form-message").textContent, file.name);
+    assert.equal(ui.node("#lyrics-input").value, "texto anterior");
+  }
+});
+
+test("proximity map and per-genre ranking follow the selected center", async () => {
+  const ui = await loadUI();
+  assert.equal(ui.node("#map-center-name").textContent, "Sertanejo");
+  const map = ui.node("#proximity-map").children;
+  assert.equal(map.length, 11);
+  const nodes = map.slice(3);
+  assert.ok(nodes.every((node) => node.children[1].textContent !== "Sertanejo"));
+  ui.run("setMapCenter('rock')");
+  assert.equal(ui.node("#map-center-name").textContent, "Rock");
+  assert.equal(ui.node("#map-center").value, "rock");
+  const ranking = ui.node("#similarity-genre-ranking").children;
+  assert.equal(ranking.length, 9);
+  assert.ok(ranking.every((column) => column.children.length === 4));
+  const mpb = ranking[similarity.genres.indexOf("mpb")];
+  assert.match(mpb.children[1].children[0].textContent, /^1\. Rock$/);
 });
 
 test("network failure leaves no text or partial result and allows retry", async () => {

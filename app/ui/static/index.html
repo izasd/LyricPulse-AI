@@ -5,8 +5,9 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="description" content="Classificação experimental de gêneros musicais brasileiros a partir de letras.">
   <title>LyricPulse AI</title>
-  <link rel="stylesheet" href="/assets/styles.css?v=20261111">
-  <script src="/assets/app.js?v=20261111b" defer></script>
+  <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/assets/styles.css?v=20261116">
+  <script src="/assets/app.js?v=20261116" defer></script>
 </head>
 <body>
   <div class="app-shell">
@@ -23,17 +24,21 @@
 
       <nav class="navigation" aria-label="Navegação principal">
         <p class="nav-heading">Principal</p>
-        <button class="nav-item active" type="button" data-page="classify">
+        <button class="nav-item active" type="button" data-page="dashboard" aria-current="page">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 13h8V3H3v10zm0 8h8v-6H3v6zm10 0h8V11h-8v10zm0-18v6h8V3h-8z"/></svg>
+          Painel
+        </button>
+        <button class="nav-item" type="button" data-page="classify">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 21c0 .55.45 1 1 1h4c.55 0 1-.45 1-1v-1H9v1zm3-19C8.14 2 5 5.14 5 9c0 2.38 1.19 4.47 3 5.74V17c0 .55.45 1 1 1h6c.55 0 1-.45 1-1v-2.26c1.81-1.27 3-3.36 3-5.74 0-3.86-3.14-7-7-7z"/></svg>
           Classificar
-        </button>
-        <button class="nav-item" type="button" data-page="model">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 13h8V3H3v10zm0 8h8v-6H3v6zm10 0h8V11h-8v10zm0-18v6h8V3h-8z"/></svg>
-          Sobre o modelo
         </button>
         <button class="nav-item" type="button" data-page="similarity">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17 12h-5v5h5v-5zM16 1v2H8V1H6v2H5C3.9 3 3 3.9 3 5v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2h-1V1h-2zm3 18H5V8h14v11z"/></svg>
           Similaridade
+        </button>
+        <button class="nav-item" type="button" data-page="model">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 9.2h3V19H5V9.2zM10.6 5h2.8v14h-2.8V5zm5.6 8H19v6h-2.8v-6z"/></svg>
+          Sobre o modelo
         </button>
 
         <p class="nav-heading integration-heading">Integração</p>
@@ -56,45 +61,110 @@
       <header class="topbar">
         <button id="menu-button" class="menu-button" type="button" aria-label="Abrir navegação" aria-expanded="false">☰</button>
         <div class="topbar-copy">
-          <h1 id="page-title">Classificar letra</h1>
-          <p id="page-subtitle">Envie uma letra e obtenha o gênero previsto</p>
+          <h1 id="page-title">Visão geral</h1>
+          <p id="page-subtitle">Benchmark, modelos e classificações desta sessão</p>
         </div>
-        <a class="button button-outline docs-link" href="/docs" target="_blank" rel="noreferrer">Abrir OpenAPI ↗</a>
+        <div class="topbar-actions">
+          <a class="button button-outline docs-link" href="/docs" target="_blank" rel="noreferrer">Abrir OpenAPI ↗</a>
+          <button id="topbar-classify" class="button button-primary topbar-cta" type="button">+ Classificar letra</button>
+        </div>
       </header>
 
       <div class="content">
-        <section id="page-classify" class="page active" aria-labelledby="page-title">
+        <!-- Painel -->
+        <section id="page-dashboard" class="page active" aria-labelledby="page-title">
+          <div class="metric-grid">
+            <article class="metric-card">
+              <span class="metric-label">Letras no benchmark</span>
+              <strong id="dash-total-lyrics" class="metric-value">—</strong>
+              <small id="dash-total-detail" class="metric-sub">desenvolvimento e teste</small>
+            </article>
+            <article class="metric-card">
+              <span class="metric-label">Gêneros</span>
+              <strong id="dash-genres" class="metric-value">—</strong>
+              <small class="metric-sub">rótulos da base UFMG</small>
+            </article>
+            <article class="metric-card">
+              <span class="metric-label">F1 macro · recomendado</span>
+              <strong id="dash-recommended-f1" class="metric-value">—</strong>
+              <small id="dash-recommended-name" class="metric-sub">teste congelado</small>
+            </article>
+            <article class="metric-card">
+              <span class="metric-label">Modelos disponíveis</span>
+              <strong id="dash-models" class="metric-value">—</strong>
+              <small class="metric-sub">ensembles de cinco folds</small>
+            </article>
+          </div>
+
+          <div class="dashboard-grid">
+            <article class="card">
+              <div class="card-title-row">
+                <h2 class="card-title">Letras de desenvolvimento por gênero</h2>
+                <span id="dash-distribution-meta" class="card-meta"></span>
+              </div>
+              <div id="dash-distribution" class="bar-list"></div>
+            </article>
+            <article class="card">
+              <h2 class="card-title">F1 macro no teste por modelo</h2>
+              <div id="dash-model-ranking" class="bar-list"></div>
+              <p class="card-note">Valores descritivos do teste congelado. O modelo recomendado foi escolhido no desenvolvimento, não pelo teste.</p>
+            </article>
+          </div>
+
+          <article class="card">
+            <div class="card-title-row">
+              <h2 class="card-title">Classificações desta sessão</h2>
+              <span class="card-meta">o texto da letra não é guardado</span>
+            </div>
+            <div id="history-empty" class="history-empty">
+              <p>Nenhuma classificação nesta sessão. O resumo fica só nesta aba e desaparece ao recarregar a página.</p>
+              <button class="button button-primary" type="button" data-goto="classify">Classificar uma letra →</button>
+            </div>
+            <div id="history-wrap" class="table-scroll hidden">
+              <table class="data-table">
+                <caption class="sr-only">Resumo das classificações feitas nesta sessão, sem o texto das letras</caption>
+                <thead>
+                  <tr><th scope="col">#</th><th scope="col">Horário</th><th scope="col">Modelo</th><th scope="col">Gênero previsto</th><th scope="col">Escore</th><th scope="col">Palavras</th><th scope="col">Resposta</th></tr>
+                </thead>
+                <tbody id="history-body"></tbody>
+              </table>
+            </div>
+          </article>
+        </section>
+
+        <!-- Classificar -->
+        <section id="page-classify" class="page" aria-labelledby="page-title">
           <div class="classification-grid">
             <article class="card input-card">
-              <div class="card-heading">
-                <div>
-                  <p class="eyebrow">Entrada</p>
-                  <h2>Letra da música</h2>
-                </div>
+              <div class="card-title-row">
+                <h2 class="card-title">Entrada — letra da música</h2>
                 <span id="character-count" class="character-count">0 / 50.000</span>
               </div>
-              <p class="card-description">Cole somente o texto da letra. Artista e título não são usados pelo classificador.</p>
 
               <form id="classification-form" novalidate>
-                <div class="model-selector">
-                  <label for="model-select">Modelo para esta classificação</label>
-                  <select id="model-select" name="model_id" disabled>
-                    <option>Carregando modelos...</option>
-                  </select>
-                  <small id="model-select-description">O modelo recomendado será selecionado por padrão.</small>
-                </div>
                 <label class="sr-only" for="lyrics-input">Texto da letra</label>
-                <textarea id="lyrics-input" maxlength="50000" placeholder="Cole aqui a letra para classificação…" autocomplete="off" spellcheck="true"></textarea>
+                <textarea id="lyrics-input" maxlength="50000" placeholder="Cole aqui a letra da música para classificação…" autocomplete="off" spellcheck="true"></textarea>
                 <div id="form-message" class="form-message" role="alert" aria-live="polite"></div>
                 <div class="form-actions">
                   <button id="classify-button" class="button button-primary" type="submit" disabled>Classificar <span aria-hidden="true">→</span></button>
+                  <button id="upload-button" class="button button-outline" type="button">⬆ Carregar arquivo</button>
                   <button id="clear-button" class="button button-outline" type="button">Limpar</button>
+                  <input id="file-input" class="sr-only" type="file" accept=".txt,text/plain" tabindex="-1" aria-label="Arquivo de texto com a letra">
                 </div>
+                <p id="file-status" class="file-status" aria-live="polite"></p>
+
+                <fieldset class="model-options">
+                  <legend class="card-title">Opções de modelo</legend>
+                  <div id="model-options" class="model-option-grid">
+                    <p class="model-options-loading">Carregando modelos…</p>
+                  </div>
+                  <small id="model-select-description" class="model-description">O modelo recomendado é selecionado por padrão.</small>
+                </fieldset>
               </form>
 
               <div class="privacy-note">
                 <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1 3 5v6c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V5l-9-4zm0 10h7c-.53 4.12-3.28 7.79-7 9V11H5V6.3l7-3.11V11z"/></svg>
-                <span>O texto não é salvo e desaparece do campo assim que a consulta é enviada.</span>
+                <span>O texto não é salvo e some do campo assim que a consulta é enviada. O arquivo é lido apenas no navegador. Antes da classificação, a API remove pontuação e acentos, como no texto usado no treinamento.</span>
               </div>
             </article>
 
@@ -112,12 +182,12 @@
               </div>
 
               <div id="result-content" class="hidden">
-                <p class="eyebrow">Resultado da classificação</p>
+                <h2 class="card-title">Resultado da classificação</h2>
                 <div class="result-summary">
                   <span id="predicted-genre" class="genre-tag"></span>
-                  <div>
+                  <div class="result-score">
                     <strong id="top-score" class="top-score"></strong>
-                    <span>maior escore estimado</span>
+                    <span id="top-score-label">maior escore estimado</span>
                   </div>
                 </div>
 
@@ -131,30 +201,100 @@
 
                 <div id="result-warnings" class="warning-list"></div>
                 <div class="result-footer">
+                  <span>Tempo de resposta: <b id="result-time">—</b></span>
+                  <span>Palavras enviadas: <b id="result-words">—</b></span>
+                </div>
+                <div class="result-model">
                   <span>Modelo</span>
                   <strong id="result-model"></strong>
                 </div>
               </div>
             </article>
           </div>
+        </section>
 
-          <div id="model-strip" class="model-strip">
-            <div>
-              <p class="eyebrow">Modelo em uso</p>
-              <strong id="model-strip-name">Carregando informações…</strong>
+        <!-- Similaridade -->
+        <section id="page-similarity" class="page" aria-labelledby="page-title">
+          <div id="similarity-loading" class="card analytics-state" aria-live="polite">
+            <span class="spinner"></span>
+            <h2>Carregando a similaridade lexical…</h2>
+          </div>
+
+          <div id="similarity-error" class="card analytics-state hidden" role="alert">
+            <h2>Análise indisponível</h2>
+            <p>Não foi possível carregar o artefato de similaridade lexical.</p>
+          </div>
+
+          <div id="similarity-content" class="hidden">
+            <div class="similarity-layout">
+              <article class="card matrix-card">
+                <h2 class="card-title">Matriz de similaridade lexical (cosseno)</h2>
+                <div id="similarity-matrix" class="matrix-scroll" role="region" aria-label="Matriz de proximidade lexical" tabindex="0"></div>
+                <div class="scale-legend" aria-hidden="true">
+                  <span>menor (<b id="similarity-min">—</b>)</span>
+                  <i></i>
+                  <span>maior (<b id="similarity-max">—</b>)</span>
+                </div>
+              </article>
+
+              <article class="card map-card">
+                <div class="card-title-row">
+                  <h2 class="card-title">Mapa de proximidade — centrado em <span id="map-center-name">—</span></h2>
+                  <label class="inline-select">
+                    <span class="sr-only">Gênero no centro do mapa</span>
+                    <select id="map-center"></select>
+                  </label>
+                </div>
+                <div id="proximity-map" class="proximity-map" role="group" aria-label="Mapa de proximidade lexical"></div>
+                <p class="card-note">Quanto mais perto do centro e maior o círculo, maior a similaridade lexical com o gênero central. As distâncias vão do par mais próximo ao mais distante desse gênero. Clique em um círculo para centralizá-lo.</p>
+              </article>
             </div>
-            <div class="model-strip-item"><span>Versão</span><strong id="model-strip-version">—</strong></div>
-            <div class="model-strip-item"><span>Classes</span><strong id="model-strip-classes">—</strong></div>
-            <div class="model-strip-item"><span>Membros</span><strong id="model-strip-members">—</strong></div>
+
+            <article class="card">
+              <h2 class="card-title">Ranking de proximidade por gênero</h2>
+              <div id="similarity-genre-ranking" class="genre-ranking-grid"></div>
+            </article>
+
+            <article class="card analytics-method-card">
+              <div>
+                <p class="eyebrow">Fonte</p>
+                <strong>Benchmark UFMG · desenvolvimento</strong>
+                <span><b id="similarity-document-count">—</b> letras de <b id="similarity-genre-count">—</b> gêneros; o teste congelado não participou do cálculo.</span>
+              </div>
+              <div>
+                <p class="eyebrow">Representação</p>
+                <strong id="similarity-representation">—</strong>
+                <span id="similarity-vocabulary">—</span>
+              </div>
+              <div>
+                <p class="eyebrow">Interpretação</p>
+                <strong>Proximidade lexical, não musical</strong>
+                <span>Os valores comparam o vocabulário das letras. Os rótulos vêm da base de origem, e uma auditoria complementar indicou inconsistências em parte deles; por isso, pares muito próximos, como MPB, rap e rock, devem ser lidos com cautela.</span>
+              </div>
+            </article>
           </div>
         </section>
 
+        <!-- Sobre o modelo -->
         <section id="page-model" class="page" aria-labelledby="page-title">
+          <article class="card model-picker">
+            <div>
+              <h2 class="card-title">Modelo exibido</h2>
+              <p>A escolha vale também para a tela Classificar.</p>
+            </div>
+            <label class="inline-select model-select-wrap">
+              <span class="sr-only">Modelo exibido</span>
+              <select id="model-select" name="model_id" disabled>
+                <option>Carregando modelos…</option>
+              </select>
+            </label>
+          </article>
+
           <div class="metric-grid">
-            <article class="metric-card"><span>F1 macro · desenvolvimento</span><strong id="metric-development-f1">—</strong><small>Média dos cinco folds</small></article>
-            <article class="metric-card"><span>Desvio · desenvolvimento</span><strong id="metric-development-std">—</strong><small>Variação entre os folds</small></article>
-            <article class="metric-card"><span>F1 macro · teste congelado</span><strong id="metric-test-f1">—</strong><small>Avaliação experimental final</small></article>
-            <article class="metric-card"><span>Acurácia · teste congelado</span><strong id="metric-test-accuracy">—</strong><small>Avaliação experimental final</small></article>
+            <article class="metric-card"><span class="metric-label">F1 macro · desenvolvimento</span><strong id="metric-development-f1" class="metric-value">—</strong><small class="metric-sub">Média dos cinco folds</small></article>
+            <article class="metric-card"><span class="metric-label">Desvio · desenvolvimento</span><strong id="metric-development-std" class="metric-value">—</strong><small class="metric-sub">Variação entre os folds</small></article>
+            <article class="metric-card"><span class="metric-label">F1 macro · teste congelado</span><strong id="metric-test-f1" class="metric-value">—</strong><small class="metric-sub">Avaliação experimental final</small></article>
+            <article class="metric-card"><span class="metric-label">Acurácia · teste congelado</span><strong id="metric-test-accuracy" class="metric-value">—</strong><small class="metric-sub">Avaliação experimental final</small></article>
           </div>
 
           <article class="card evaluation-card">
@@ -202,11 +342,12 @@
             <article class="card prose-card">
               <p class="eyebrow">Método</p>
               <h2 id="model-method-title">Modelo selecionado</h2>
-              <p id="model-method-description">Carregando a descrição do modelo...</p>
+              <p id="model-method-description">Carregando a descrição do modelo…</p>
               <dl class="definition-list">
                 <div><dt>Entrada</dt><dd>Somente o texto da letra</dd></div>
                 <div><dt>Representação</dt><dd id="model-representation">—</dd></div>
                 <div><dt>Agregação</dt><dd id="model-aggregation">—</dd></div>
+                <div><dt>Versão</dt><dd id="model-version">—</dd></div>
                 <div><dt>Classes</dt><dd id="model-class-list">—</dd></div>
               </dl>
             </article>
@@ -220,75 +361,78 @@
 
           <article class="card privacy-card">
             <div class="privacy-symbol">✓</div>
-            <div><p class="eyebrow">Privacidade</p><h2>Sem histórico de consultas</h2><p>A letra é processada pela API local em memória. O painel não solicita dados pessoais e não mantém o texto depois da resposta.</p></div>
+            <div><p class="eyebrow">Privacidade</p><h2>Letras não são armazenadas</h2><p>A letra é processada pela API local em memória e descartada depois da resposta. O painel não solicita dados pessoais; o resumo da sessão guarda só gênero, escore e tempo, e desaparece ao recarregar a página.</p></div>
           </article>
         </section>
 
-        <section id="page-similarity" class="page" aria-labelledby="page-title">
-          <div id="similarity-loading" class="card analytics-state" aria-live="polite">
-            <span class="spinner"></span>
-            <h2>Carregando análise lexical...</h2>
-          </div>
-
-          <div id="similarity-error" class="card analytics-state hidden" role="alert">
-            <h2>Análise indisponível</h2>
-            <p>Não foi possível carregar o artefato de similaridade lexical.</p>
-          </div>
-
-          <div id="similarity-content" class="hidden">
-            <article class="card similarity-intro">
-              <div>
-                <p class="eyebrow">Análise do conjunto de desenvolvimento</p>
-                <h2>Proximidade lexical entre os gêneros</h2>
-                <p>Comparamos os centroides TF-IDF das letras de cada gênero por similaridade do cosseno. Valores maiores indicam vocabulários mais próximos dentro deste conjunto.</p>
-              </div>
-              <div class="similarity-summary">
-                <span><strong id="similarity-document-count">—</strong> letras</span>
-                <span><strong id="similarity-genre-count">—</strong> gêneros</span>
-              </div>
-            </article>
-
-            <div class="similarity-layout">
-              <article class="card matrix-card">
-                <div class="section-heading">
-                  <div><p class="eyebrow">Matriz 9 × 9</p><h2>Similaridade do cosseno</h2></div>
-                  <span class="matrix-scale">menor <i></i> maior</span>
-                </div>
-                <div id="similarity-matrix" class="matrix-scroll" role="region" aria-label="Matriz de proximidade lexical" tabindex="0"></div>
-              </article>
-
-              <article class="card ranking-card">
-                <p class="eyebrow">Pares mais próximos</p>
-                <h2>Maiores similaridades</h2>
-                <div id="similarity-ranking" class="similarity-ranking"></div>
-              </article>
-            </div>
-
-            <article class="card analytics-method-card">
-              <div><p class="eyebrow">Fonte</p><strong id="similarity-source">—</strong><span id="similarity-source-detail">—</span></div>
-              <div><p class="eyebrow">Representação</p><strong id="similarity-representation">—</strong><span id="similarity-vocabulary">—</span></div>
-              <div><p class="eyebrow">Interpretação</p><strong>Proximidade lexical</strong><span id="similarity-notice">—</span></div>
-            </article>
-          </div>
-        </section>
-
+        <!-- API & Docs -->
         <section id="page-api" class="page" aria-labelledby="page-title">
           <div class="api-grid">
             <article class="card">
-              <p class="eyebrow">Contrato atual</p>
-              <h2>Endpoints disponíveis</h2>
+              <h2 class="card-title">Endpoints disponíveis — v1</h2>
               <div class="endpoint-list">
-                <div class="endpoint"><span class="method get">GET</span><div><code>/health</code><p>Informa se a API e o modelo estão prontos.</p></div></div>
-                <div class="endpoint"><span class="method get">GET</span><div><code>/v1/models</code><p>Lista os modelos selecionáveis e suas métricas documentadas.</p></div></div>
-                <div class="endpoint"><span class="method get">GET</span><div><code>/v1/analytics/similarity</code><p>Retorna a proximidade lexical agregada entre os nove gêneros.</p></div></div>
-                <div class="endpoint"><span class="method get">GET</span><div><code>/v1/analytics/evaluation</code><p>Retorna métricas e matrizes de confusão agregadas do teste final.</p></div></div>
-                <div class="endpoint"><span class="method post">POST</span><div><code>/v1/classify</code><p>Recebe <code>lyrics</code> e o <code>model_id</code> selecionado; retorna gênero, escores e avisos.</p></div></div>
+                <div class="endpoint"><span class="method post">POST</span><div><code>/v1/classify</code><p>Recebe <code>lyrics</code> e, opcionalmente, <code>model_id</code>; retorna o gênero previsto, os nove escores, o tipo de escore, o modelo e avisos de interpretação.</p></div></div>
+                <div class="endpoint"><span class="method get">GET</span><div><code>/v1/models</code><p>Lista os seis ensembles, o modelo recomendado e as métricas documentadas de cada um.</p></div></div>
+                <div class="endpoint"><span class="method get">GET</span><div><code>/v1/model</code><p>Descreve o modelo recomendado, usado quando <code>model_id</code> é omitido.</p></div></div>
+                <div class="endpoint"><span class="method get">GET</span><div><code>/v1/analytics/evaluation</code><p>Retorna métricas e matrizes de confusão agregadas do teste final, sem letras.</p></div></div>
+                <div class="endpoint"><span class="method get">GET</span><div><code>/v1/analytics/similarity</code><p>Retorna a matriz de similaridade lexical entre os nove gêneros e o ranking dos pares.</p></div></div>
+                <div class="endpoint"><span class="method get">GET</span><div><code>/health</code><p>Informa se a API e o modelo recomendado estão prontos.</p></div></div>
               </div>
             </article>
+
+            <article class="card">
+              <h2 class="card-title">Exemplo de resposta — POST /v1/classify</h2>
+<pre class="code-block"><code>{
+  "predicted_genre": "sertanejo",
+  "scores": {
+    "forró": 0.0884,
+    "gospel/religioso": 0.1389,
+    "mpb": 0.0999,
+    "pop": 0.0971,
+    "rap": 0.1217,
+    "rock": 0.1098,
+    "romântico": 0.0789,
+    "samba": 0.0799,
+    "sertanejo": 0.1855
+  },
+  "score_type": "probability",
+  "model": {
+    "id": "logreg_tfidf",
+    "name": "Ensemble UFMG TF-IDF + Regressao Logistica",
+    "version": "ufmg_logreg_artist_cv5_ensemble_v1",
+    "score_type": "probability"
+  },
+  "warnings": [
+    "Os escores são estimativas produzidas pelo modelo.",
+    "Gêneros musicais podem se sobrepor.",
+    "Uma letra isolada não determina de forma definitiva o gênero musical."
+  ]
+}</code></pre>
+              <p class="card-note">Resposta real do modelo recomendado para o texto sintético de demonstração, com escores arredondados para quatro casas. A classe prevista para esse texto não avalia a qualidade do modelo.</p>
+            </article>
+          </div>
+
+          <div class="api-grid">
+            <article class="card">
+              <h2 class="card-title">Exemplo de requisição — cURL</h2>
+<pre class="code-block"><code>curl -X POST <span data-api-origin>http://127.0.0.1:8000</span>/v1/classify \
+  -H "Content-Type: application/json" \
+  -d '{"lyrics": "texto sintetico para validar a demonstracao local",
+       "model_id": "logreg_tfidf"}'</code></pre>
+              <h2 class="card-title code-title">Exemplo de requisição — PowerShell</h2>
+<pre class="code-block"><code>$body = @{
+  lyrics   = "texto sintetico para validar a demonstracao local"
+  model_id = "logreg_tfidf"
+} | ConvertTo-Json
+Invoke-RestMethod -Method Post `
+  -Uri <span data-api-origin>http://127.0.0.1:8000</span>/v1/classify `
+  -ContentType "application/json" -Body $body</code></pre>
+            </article>
+
             <article class="card api-callout">
-              <p class="eyebrow">OpenAPI</p>
-              <h2>Documentação interativa</h2>
-              <p>Consulte schemas, exemplos e respostas de erro gerados automaticamente pela FastAPI.</p>
+              <h2 class="card-title">OpenAPI</h2>
+              <h3>Documentação interativa</h3>
+              <p>Consulte schemas, exemplos e respostas de erro gerados pela FastAPI a partir do contrato. A documentação é servida pela própria API e funciona sem internet.</p>
               <a class="button button-primary" href="/docs" target="_blank" rel="noreferrer">Abrir documentação ↗</a>
               <a class="schema-link" href="/openapi.json" target="_blank" rel="noreferrer">Ver schema JSON</a>
             </article>

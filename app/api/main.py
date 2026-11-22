@@ -73,10 +73,13 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         title="LyricPulse AI API",
         version="1.0.0",
         description=(
-            "Classificacao experimental de generos musicais brasileiros "
+            "Classificação experimental de gêneros musicais brasileiros "
             "usando somente o texto da letra."
         ),
         lifespan=lifespan,
+        # /docs is served by mount_ui with local Swagger UI files (no CDN).
+        docs_url=None,
+        redoc_url=None,
     )
     application.add_exception_handler(
         RequestValidationError,
@@ -88,7 +91,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         response_model=HealthResponse,
         responses={503: {"model": HealthResponse}},
         tags=["service"],
-        summary="Informa se a API e o modelo estao prontos",
+        summary="Informa se a API e o modelo estão prontos",
     )
     def health(request: Request) -> HealthResponse | JSONResponse:
         registry = _registry_from(request)
@@ -111,7 +114,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         response_model=ModelResponse,
         responses={503: {"model": ErrorResponse}},
         tags=["model"],
-        summary="Descreve o ensemble e suas metricas documentadas",
+        summary="Descreve o ensemble recomendado e suas métricas documentadas",
     )
     def model_information(request: Request) -> ModelResponse | JSONResponse:
         registry = _registry_from(request)
@@ -127,7 +130,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         response_model=ModelsResponse,
         responses={503: {"model": ErrorResponse}},
         tags=["model"],
-        summary="Lista os modelos disponiveis para classificacao",
+        summary="Lista os modelos disponíveis para classificação",
     )
     def models_information(request: Request) -> ModelsResponse | JSONResponse:
         registry = _registry_from(request)
@@ -149,7 +152,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         response_model=SimilarityResponse,
         responses={503: {"model": ErrorResponse}},
         tags=["analytics"],
-        summary="Retorna a proximidade lexical entre os nove generos",
+        summary="Retorna a proximidade lexical entre os nove gêneros",
     )
     def lexical_similarity(request: Request) -> SimilarityResponse | JSONResponse:
         artifact = request.app.state.similarity
@@ -172,7 +175,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         response_model=EvaluationResponse,
         responses={503: {"model": ErrorResponse}},
         tags=["analytics"],
-        summary="Retorna metricas e matrizes da avaliacao final aprovada",
+        summary="Retorna métricas e matrizes da avaliação final aprovada",
     )
     def experimental_evaluation(
         request: Request,
@@ -200,7 +203,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             503: {"model": ErrorResponse},
         },
         tags=["classification"],
-        summary="Classifica uma letra com o ensemble aprovado",
+        summary="Classifica uma letra com o ensemble selecionado",
     )
     def classify(
         payload: ClassifyRequest,
@@ -277,7 +280,7 @@ def _warnings_for(manifest: EnsembleManifest) -> list[str]:
     if manifest.output_kind == "decision_score":
         warnings.insert(
             1,
-            "Os escores do SVM sao margens de decisao e nao probabilidades.",
+            "Os escores do SVM são margens de decisão e não probabilidades.",
         )
     return warnings
 
