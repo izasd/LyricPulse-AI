@@ -44,3 +44,5 @@ dist/
 /.vscode/
 .DS_Store
 Thumbs.db
+# Prototipo de telas fornecido pelo orientador (referencia local, nao publicada)
+/docs/lyricpulse_prototipos.html

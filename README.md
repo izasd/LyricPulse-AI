@@ -1,29 +1,25 @@
 # LyricPulse AI
 
-Plataforma web do TCC sobre classificacao de generos musicais a partir de letras em portugues
-brasileiro. O MVP possui uma API FastAPI, um painel em HTML/CSS/JavaScript e uma visualizacao de proximidade
-lexical entre os nove generos do benchmark.
+Plataforma web do Trabalho de Conclusao de Curso *LyricPulse AI: classificacao automatica de
+generos musicais brasileiros a partir de letras* (Bacharelado em Sistemas de Informacao, Ifes,
+Campus Cachoeiro de Itapemirim, 2026). Possui uma API FastAPI, um painel em HTML/CSS/JavaScript e
+uma visualizacao de proximidade lexical entre os nove generos do benchmark. Os experimentos, o
+treinamento e os manifestos dos modelos ficam no repositorio
+[brazilian-lyrics-genre-classification](https://github.com/izasd/brazilian-lyrics-genre-classification).
 
 ## Estado atual
 
-As Etapas 0, 1, 2, 2.1 e 3 estao implementadas: a estrutura do projeto, a API REST, o painel, o
-catalogo completo de modelos e as visualizacoes analiticas. O painel web permite escolher entre os
+A plataforma esta concluida e foi demonstrada localmente. O painel permite escolher entre os
 ensembles de Regressao Logistica, SVM linear, CNN, BiLSTM com embeddings aprendidos desde a
 inicializacao aleatoria, BiLSTM com GloVe e BERTimbau com fine-tuning completo. A proximidade
-lexical e as matrizes de confusao agregadas do teste final estao disponiveis sem publicar letras.
+lexical e as matrizes de confusao agregadas do teste final sao exibidas sem publicar letras.
 
-A Etapa 4 esta em verificacao final: a instalacao em ambiente virtual novo e os testes dos seis
-modelos passaram. Em 16/11/2026 a interface foi redesenhada a partir do prototipo e conferida no
-navegador; as capturas completas da demonstracao e a revisao final pela autora permanecem
-pendentes.
-
-O prototipo visual em `docs/lyricpulse_prototipos.html` orienta a navegacao, a tipografia (Syne e
-DM Mono), a paleta por genero e a hierarquia do painel. A interface tem as telas Painel,
-Classificar (com opcoes de modelo e **Carregar arquivo**), Similaridade (matriz, mapa de
-proximidade e ranking por genero), Sobre o modelo e API & Docs. Os numeros, endpoints e recursos
-demonstrativos do prototipo nao representam o contrato final da aplicacao: as telas mostram
-somente dados reais da API e dos artefatos agregados, e recursos sem base experimental, como
-termos influentes ou deteccao de conteudo explicito, nao foram incluidos.
+A interface tem as telas Painel, Classificar (com opcoes de modelo e **Carregar arquivo**),
+Similaridade (matriz, mapa de proximidade e ranking por genero), Sobre o modelo e API & Docs. O
+visual segue um prototipo de telas fornecido pelo orientador, que nao faz parte deste repositorio.
+As telas mostram somente dados reais da API e dos artefatos agregados; recursos do prototipo sem
+base experimental, como termos influentes ou deteccao de conteudo explicito, nao foram incluidos.
+As capturas finais da demonstracao foram feitas em 24/11/2026 e estao no texto do TCC.
 
 ## Requisitos
 
@@ -31,8 +27,11 @@ termos influentes ou deteccao de conteudo explicito, nao foram incluidos.
 - Python 3.13.0;
 - artefatos locais dos ensembles finais gerados com scikit-learn 1.9.0, PyTorch 2.12 e
   Transformers 5.14.1;
-- projeto experimental `brazilian-lyrics-genre-classification` disponivel localmente, ou um
-  diretorio equivalente com os mesmos manifestos e artefatos.
+- projeto experimental
+  [brazilian-lyrics-genre-classification](https://github.com/izasd/brazilian-lyrics-genre-classification)
+  disponivel localmente, com os modelos treinados, ou um diretorio equivalente com os mesmos
+  manifestos e artefatos. Os modelos nao sao distribuidos e precisam ser treinados com os
+  comandos daquele repositorio.
 
 As versoes de NumPy, SciPy, scikit-learn e joblib foram fixadas para corresponder ao ambiente que
 gerou e validou os artefatos atuais. Os modelos e os dados permanecem fora deste repositorio.
@@ -226,6 +225,9 @@ e o mapa de proximidade. A revisao visual no navegador e uma verificacao adicion
 Em 16/11/2026, com os seis modelos reais, a suite Python passou com 52 testes (42 independentes dos
 modelos e 10 de integracao) e a suite da interface passou com 21 testes.
 
+O workflow `.github/workflows/ci.yml` executa, a cada envio, os testes independentes dos modelos
+(PyTorch para CPU, sem os artefatos) e os testes da interface com Node.js 22.
+
 ## Estrutura
 
 ```text
@@ -245,10 +247,16 @@ A Regressao Logistica, a CNN, as duas BiLSTMs e o BERTimbau completo retornam me
 probabilidades; o SVM retorna margens de decisao, que nao devem ser lidas como probabilidades.
 Nenhuma saida constitui classificacao musical definitiva.
 A similaridade implementada mede proximidade lexical em representacoes TF-IDF, nao similaridade
-musical. Os rotulos de genero sao herdados da base de origem; uma auditoria complementar do projeto
-experimental (Execucao 37 do registro de treinamento) indicou inconsistencias em parte deles.
+musical. Os rotulos de genero sao herdados da base de origem, que atribui o genero ao artista, e
+nao a cada musica; por isso, parte das letras tem rotulo que nao corresponde ao conteudo
+(Execucoes 37, 38 e 41 do registro de treinamento do projeto experimental).
 
 ## Componentes de terceiros
 
 - Fontes Syne e DM Mono, sob SIL Open Font License 1.1 (`app/ui/static/fonts/OFL-*.txt`).
 - Swagger UI 5.17.14, sob Apache License 2.0 (`app/ui/static/vendor/swagger-ui/LICENSE`).
+
+## Licenca
+
+O codigo desta plataforma esta sob a licenca MIT (arquivo `LICENSE`). Os componentes de terceiros
+acima mantem as proprias licencas. Os modelos treinados e os dados nao fazem parte do repositorio.
